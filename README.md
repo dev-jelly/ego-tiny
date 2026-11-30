@@ -49,6 +49,7 @@ ego tiny가 추가한 것은 전부 [`tiny/`](tiny/) 디렉터리에 있습니�
 | `variations.ego.app` | 원격 기능 플래그 | 차단 |
 | `cdn.citrolabs.ai/app-bundle` | 원격 코드 업데이트 | 차단 |
 | `update.citrolabs.ai` | 자동 업데이트 | 업데이터 자체를 제거 |
+| `survey.ego.app` | 피드백 설문 전송 (0.6.4부터) | 차단 |
 | `app`·`api`·`agent`·`task`·`speech`·`files.citrolabs.ai` | 호스팅형 채팅 패널, 음성 | 차단 |
 
 차단은 두 겹입니다.
@@ -126,5 +127,5 @@ tiny/sync-upstream.sh --install
 - 사이드 패널의 AI 채팅은 제작사 서버에서 제공되는 기능이라 동작하지 않습니다.
 - 구글로 가는 표준 Chromium 통신은 줄였지만 완전히 없애지는 않았습니다.
 - ego lite 자체는 그대로이므로, ego lite를 쓰는 동안에는 원래대로 전송됩니다.
-- `ego.octol.ing`에는 아직 사이트와 설치 파일이 올라가 있지 않습니다. 링크가 그 주소를 가리킬 뿐입니다.
+- `ego.octol.ing`(설치 파일과 안내 페이지)은 LAN과 Tailscale에서만 열립니다. 외부에서는 접속되지 않습니다.
 - 이 저장소를 플러그인 마켓플레이스로 추가하면 들어오는 스킬은 원본 구조 그대로 `ego-browser`라서 ego lite를 조작합니다. ego tiny용 스킬은 빌드가 설치하는 `ego-tiny`입니다.

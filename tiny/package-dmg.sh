@@ -17,6 +17,10 @@ cp -Rc "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
 hdiutil create -quiet -volname "ego tiny" -srcfolder "$STAGE" -fs HFS+ -format UDZO "$DMG"
-shasum -a 256 "$DMG" | tee "$DMG.sha256"
+# Checksum file names the DMG without a path, so it verifies next to the DMG.
+(cd "$(dirname "$DMG")" && shasum -a 256 "$(basename "$DMG")") | tee "$DMG.sha256"
+# The ego lite version this build is based on (shown on the download page).
+plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" > "$REPO/build/version.txt"
 echo "built: $DMG"
-echo "upload it so that $EGO_TINY_DOWNLOAD serves this file"
+echo "publish $(basename "$DMG"), its .sha256 and version.txt to $EGO_TINY_DOWNLOAD's directory"
+echo "(LAN/tailnet-only site; procedure in home-server-iac apps/ego-tiny/README.md)"

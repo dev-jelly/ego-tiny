@@ -43,8 +43,16 @@ tiny/sync-upstream.sh --install
 원본 출처를 밝히는 곳(`README.md`, `tiny/`, `AGENTS.md`의 안내 블록)과 병합용 `upstream` 리모트는 `citrolabs/ego-lite` 그대로 둡니다.
 앱 바이너리 안의 링크는 길이를 바꿀 수 없어 그대로 두고, 실행 플래그로 막습니다.
 
-설치 파일은 `tiny/package-dmg.sh`로 `build/ego-tiny-arm64.dmg`를 만들고, `EGO_TINY_DOWNLOAD` 주소에 올립니다.
+설치 파일은 `tiny/package-dmg.sh`로 `build/ego-tiny-arm64.dmg`, 체크섬, `build/version.txt`를 만들고, `EGO_TINY_DOWNLOAD` 주소에 올립니다.
 이 DMG는 Citro Labs의 비공개 앱을 패치한 복사본이므로, 공개 배포하지 말고 본인 기기용으로만 씁니다.
+
+### 다운로드 사이트 (`ego.octol.ing`)
+
+- 홈서버 K3s의 `ego-tiny` 앱이 서비스합니다. 정본은 `dev-jelly/home-server-iac`의 `apps/ego-tiny/`와 `argocd-apps/ego-tiny.yaml`입니다.
+- **LAN과 Tailscale에서만 열립니다.** 공개 DNS에는 이 이름의 레코드가 없고(와일드카드는 Cloudflare로 가지만 경로가 없음), LAN 리졸버 목록(`base/dns/lan-resolver.yaml`)과 Traefik `internal-only` 미들웨어로 내부망에만 엽니다. 공개 경로를 만들지 않습니다.
+- 페이지(첫 화면, `/privacy`, `/terms`)는 IaC 저장소의 `apps/ego-tiny/site/`에 있고 Git push로 배포됩니다.
+- 설치 파일은 Git에 넣지 않고 PVC에 `kubectl cp`로 올립니다. 절차는 IaC 저장소의 `apps/ego-tiny/README.md` "Publishing a new build"를 따릅니다.
+- 올린 뒤 `https://ego.octol.ing/download/ego-tiny-arm64.dmg`를 받아 `.sha256`과 대조합니다.
 
 ## 저장소 업데이트 절차
 
@@ -64,9 +72,12 @@ tiny/sync-upstream.sh --install
 
 ## 앱 업데이트 절차
 
+ego lite가 올라가면 ego tiny도 새로 빌드해 다운로드 사이트에 올립니다.
+
+
 1. ego lite를 실행해 스스로 최신 버전으로 올라가게 둔다.
 2. ego tiny를 종료하고 `tiny/build-tiny.sh --install`을 실행한다.
-3. 빌드가 **"endpoints not found"** 로 실패하면, 제작사가 주소를 옮기거나 바꾼 것이다. [새 엔드포인트 조사](#새-엔드포인트-조사)를 따른 뒤 `tiny/patch_app.py`를 고친다.
+3. 빌드가 **"endpoints not found"** 또는 **"unknown vendor URLs remain"** 으로 실패하면, 제작사가 주소를 옮기거나 바꾼 것이다. [새 엔드포인트 조사](#새-엔드포인트-조사)를 따른 뒤 `tiny/patch_app.py`를 고친다.
 4. 설치 후 [검증](#검증)을 수행한다.
 
 ### 버전에 묶인 패치

@@ -30,7 +30,48 @@ BINARY_URLS = [
     b"https://cdn.citrolabs.ai/app-bundle/",  # remotely updated app code
     b"https://app.citrolabs.ai/chatbot",  # hosted chat panel
     b"https://update.citrolabs.ai/service/update2",  # updater
+    # Added in ego lite 0.6.4: API host, feedback survey upload, and the chat
+    # panel's voice host (moved from the daemon into the framework's CSP).
+    # Longer forms first so the bare origin does not split them.
+    b"https://api.citrolabs.ai/",
+    b"https://api.citrolabs.ai",
+    b"https://survey.ego.app/feedback",
+    b"https://speech.citrolabs.ai",
 ]
+
+# Endpoints that only some ego lite versions ship. They are patched when
+# present, but their absence does not fail the build.
+OPTIONAL = {
+    b"https://update.citrolabs.ai/service/update2",  # Info.plist only before 0.6.4
+    b"https://api.citrolabs.ai/",
+    b"https://api.citrolabs.ai",
+    b"https://survey.ego.app/feedback",
+    b"https://speech.citrolabs.ai",
+    b"speech.citrolabs.ai",  # daemon chat client before 0.6.4
+}
+
+# Vendor URLs that may stay in the framework after patching: website links
+# with no data upload, also blocked at DNS level by tiny/launcher.sh.
+ALLOWED_REMAINING = {
+    b"https://ego.app",
+    b"https://lite.ego.app",
+    b"https://lite.ego.app/privacy",
+}
+VENDOR_URL = re.compile(
+    rb"(?:https?|wss?)://[a-zA-Z0-9.-]*"
+    rb"(?:citrolabs\.(?:ai|dev)|ego\.app|posthog\.com|sentry\.io|langfuse\.com)"
+    rb"[^\s\"'\x00;]*"
+)
+
+
+def check_no_vendor_urls(path: pathlib.Path) -> None:
+    """Fail if a vendor URL we do not know about is still in the binary."""
+    left = sorted(set(VENDOR_URL.findall(path.read_bytes())) - ALLOWED_REMAINING)
+    if left:
+        raise SystemExit(
+            f"unknown vendor URLs remain in {path.name} (ego lite changed; re-audit):\n  "
+            + "\n  ".join(u.decode(errors="replace") for u in left)
+        )
 
 # Text replacements for the bundled Node daemon (plain JS, length is free).
 DAEMON_TEXT = [
@@ -187,13 +228,13 @@ def main() -> None:
         version_dir / "Helpers/ego-browser",
     ]
     # The updater URL lives only in the updater (deleted) and Info.plist.
-    required = {u for u in BINARY_URLS if b"update.citrolabs.ai" not in u}
+    required = set(BINARY_URLS) - OPTIONAL
     print("binary endpoints:")
     for binary in binaries:
         patch_file(binary, url_pairs, required)
 
     daemon = version_dir / "Resources/local-ego-daemon"
-    required_daemon = {old for old, _ in DAEMON_TEXT}
+    required_daemon = {old for old, _ in DAEMON_TEXT} - OPTIONAL
     print("daemon endpoints:")
     for path in sorted(daemon.rglob("*")):
         if path.is_file() and path.suffix in {".mjs", ".js", ".html", ".json"}:
@@ -205,6 +246,8 @@ def main() -> None:
             "endpoints not found (ego lite changed; re-audit before trusting this build):\n  "
             + "\n  ".join(m.decode() for m in sorted(missing))
         )
+    for binary in binaries:
+        check_no_vendor_urls(binary)
     patch_pak(version_dir / "Resources/resources.pak")
     print("all known endpoints neutralised")
     rename_everywhere(app)
